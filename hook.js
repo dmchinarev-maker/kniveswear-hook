@@ -633,7 +633,7 @@
 
   function fillLore(inner, title) {
     if (inner.dataset.loaded === title) return;    // уже показано
-    const slug = LORE_SLUGS[title];
+    const slug = LORE_SLUGS[title.replace(/\s*\[предзаказ\]$/i, "").trim()];
     if (!slug) { inner.innerHTML = veilHtml(title); inner.dataset.loaded = title; return; }
     if (loreCache[slug]) { paintLore(inner, loreCache[slug], title); return; }
     inner.innerHTML = '<div class="kw-lore-load">Открываем архив…</div>';
