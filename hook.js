@@ -8,7 +8,7 @@
  */
 (() => {
   "use strict";
-  const VERSION = "1.8.8";
+  const VERSION = "1.8.9";
 
   /* ==== ДРОП: таймер над каталогом ==== */
   const DROP = {
@@ -172,6 +172,26 @@
   .kw-res b{font-style:normal;font-family:'TildaSans',Arial,sans-serif;
     font-size:11px;letter-spacing:.14em}
   .kw-res b.ok{color:#2e7d32} .kw-res b.no{color:#b3362c}
+  .kw-coat-stats{container-type:inline-size}
+  .kw-attributes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 28px}
+  .kw-attributes .kw-srow{grid-template-columns:1fr auto;gap:4px 8px;margin:0}
+  .kw-attributes .kw-strack{grid-column:1/-1;grid-row:2}
+  .kw-attributes .v{grid-column:2;grid-row:1}
+  .kw-coat-stats .kc-row{display:flex;flex-wrap:wrap;align-items:center}
+  .kw-dice{display:flex;gap:9px}
+  .kw-die{box-sizing:border-box;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:2px;
+    background:#202020;border:1px solid #111;border-radius:7px;width:36px;height:36px;padding:6px;box-shadow:0 2px 0 #999}
+  .kw-die:last-child{background:#84252d;border-color:#631b22}
+  .kw-die i{border-radius:50%;background:#fff}
+  .kw-rolling .kw-die{animation:kwTumble .29s ease-in-out 2}
+  .kw-rolling .kw-die:last-child{animation-duration:.25s;animation-iteration-count:3;animation-direction:reverse}
+  @keyframes kwTumble{50%{transform:translateY(-7px) rotate(24deg)}}
+  .kw-coat-stats .kw-res{flex:1 0 100%;min-height:0}
+  .kw-coat-stats .kw-res:empty{display:none}
+  .kw-coat-stats .kw-res p{margin:4px 0 0}
+  .kw-equation{display:inline-block;font:12px monospace;margin-left:6px;color:#444}
+  @container(max-width:350px){.kw-attributes{column-gap:14px}.kw-attributes .l{letter-spacing:0}}
+  @media(prefers-reduced-motion:reduce){.kw-coat-stats .kw-sfill{animation:none}}
   .kw-card{transition:transform .3s cubic-bezier(.22,1,.36,1), box-shadow .35s ease}
   /* заметный подъём + свечение вниз (не заливает соседей) */
   .t-store__card.kw-card:hover{transform:translateY(-6px)}
@@ -316,11 +336,24 @@
    * match — подстрока названия (lowercase), первое совпадение побеждает. ==== */
   const STATS = [
     { match:"пальто с воротником и красным подбортом", sub:"зимняя шерсть, высокий стиль", slot:"туловище, плечи",
-      bars:{"Стиль":99,"Тепло":96,"Осанка":90,"Драматизм":87},
+      bars:{"Стиль":99,"Резист к холоду":94,"Осанка":90,"Драматизм":87,
+        "Харизма":92,"Скрытность":38,"Свобода движения":76,"Устрашение":81},
       pass:[["Подборт","ярко-красная шерсть с вискозой"],["Посадка","регулируется хлястиком"]],
-      check:{skill:"Стиль",act:"Эффектно поднять воротник",mod:4,diff:11,
-        ok:["Ты поднял воротник у театральной афиши. Прохожий сверил твоё лицо с портретом в главной роли."],
-        no:["Ты поднял воротник и задержался у витрины полюбоваться силуэтом. Твой автобус тоже был хорош собой. Особенно со спины."]}},
+      check:{skill:"Стиль",act:"Поднять воротник",mod:4,diff:11,
+        // One scene per natural 2d6 sum, from snake eyes to boxcars.
+        scenes:[
+          "Вместе с воротником ты поднял лямку сумки. Теперь стоишь с пакетом на ухе.",
+          "Воротник встал идеально. Красный след от ценника на щеке тоже впечатляет.",
+          "Ты ловишь свой взгляд в витрине. Пока выбираешь удачный профиль, последний автобус отходит.",
+          "Швейцар придерживает дверь. Ты киваешь и заходишь. Это выход из кухни.",
+          "Красный подборт мелькнул в толпе. Экскурсия приняла тебя за гида. Придётся что-то рассказать.",
+          "Гардеробщик тянется за номерком, смотрит на воротник и сдаётся: «Ладно. В таком можно в зал».",
+          "Фотограф опускает камеру, делает два шага влево и просит ещё раз повернуть голову.",
+          "У бара тесно. Ты поднимаешь воротник, и кто-то молча снимает сумку со свободного стула.",
+          "У служебного входа спрашивают только одно: «Вы сегодня в первом акте или во втором?»",
+          "Ты входишь во время антракта. На секунду весь партер смотрит в другую сторону от сцены.",
+          "Ты всего лишь поправил воротник. Пианист взял аккорд, свет погас, и вечер начался с твоего выхода."
+        ]}},
     { match:"пальто с капюшоном и красным подбортом", sub:"зимняя шерсть, глубокие тени", slot:"туловище, плечи, голова",
       bars:{"Тепло":99,"Стиль":96,"Скрытность":91,"Драматизм":87},
       pass:[["Подборт","ярко-красная шерсть с вискозой"],["Шлица","закрытая"]],
@@ -530,6 +563,39 @@
     return null;
   }
 
+  function mountCoatRoll(box, check) {
+    const button = box.querySelector(".kw-roll");
+    const result = box.querySelector(".kw-res");
+    const dice = Array.from(box.querySelectorAll(".kw-die"));
+    const faces = ["", "5", "19", "159", "1379", "13579", "134679"];
+    function show(die, value) {
+      Array.from(die.children).forEach((pip, i) => { pip.style.opacity = faces[value].includes(String(i + 1)) ? 1 : 0; });
+    }
+    const d6 = () => 1 + Math.floor(Math.random() * 6);
+    dice.forEach(die => show(die, 1));
+    button.addEventListener("click", async () => {
+      if (button.disabled) return;
+      button.disabled = true;
+      const values = [d6(), d6()];
+      const sum = values[0] + values[1], total = sum + check.mod;
+      result.textContent = "";
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        box.classList.add("kw-rolling");
+        for (let frame = 0; frame < 8; frame++) {
+          dice.forEach((die, i) => show(die, i === 0 && frame >= 5 ? values[0] : d6()));
+          await new Promise(resolve => setTimeout(resolve, 45 + frame * 12));
+        }
+        box.classList.remove("kw-rolling");
+      }
+      dice.forEach((die, i) => show(die, values[i]));
+      const grade = sum === 2 ? "Критический провал" : sum === 12 ? "Триумф"
+        : total < check.diff - 1 ? "Провал" : total < check.diff ? "Осложнение"
+        : total === check.diff ? "На грани" : total < check.diff + 3 ? "Успех" : "Большой успех";
+      result.innerHTML = `<b class="${total >= check.diff ? "ok" : "no"}">${grade}</b> <span class="kw-equation">${values.join(" + ")} + ${check.mod} = ${total}</span><p>${check.scenes[sum - 2]}</p>`;
+      button.disabled = false;
+    });
+  }
+
   function renderStats(host, st, title) {
     const box = document.createElement("div");
     box.className = "kw-stats";
@@ -546,12 +612,20 @@
     box.innerHTML =
       `<h3 class="kn">${title}</h3>` +
       `<div class="ks">${gradeLabel} · ${st.sub}</div>` +
-      bars +
+      (st.check.scenes ? `<div class="kw-attributes">${bars}</div>` : bars) +
       `<div class="kw-foot">${foot}</div>` +
       `<div class="kw-check"><div class="kc-t">Проверка: ${st.check.skill} · 2d6+${st.check.mod} против ${st.check.diff}</div>` +
       `<div class="kc-row"><button class="kw-roll" type="button">${st.check.act}</button>` +
       `<div class="kw-res" role="status" aria-live="polite"><i>Кубики ждут.</i></div></div></div>`;
-    box.querySelector(".kw-roll").addEventListener("click", function () {
+    if (st.check.scenes) {
+      box.classList.add("kw-coat-stats");
+      const button = box.querySelector(".kw-roll");
+      button.insertAdjacentHTML("beforebegin", `<div class="kw-dice" aria-hidden="true">${('<span class="kw-die">' + '<i></i>'.repeat(9) + '</span>').repeat(2)}</div>`);
+      button.textContent = "Бросить кубики";
+      box.querySelector(".kc-t").textContent = `${st.check.act} · ${st.check.skill} · 2d6 + ${st.check.mod} против ${st.check.diff}`;
+      box.querySelector(".kw-res").textContent = "";
+      mountCoatRoll(box, st.check);
+    } else box.querySelector(".kw-roll").addEventListener("click", function () {
       const d1 = 1 + Math.floor(Math.random() * 6), d2 = 1 + Math.floor(Math.random() * 6);
       const total = d1 + d2 + st.check.mod, ok = total >= st.check.diff;
       const pool = ok ? st.check.ok : st.check.no;
