@@ -571,6 +571,8 @@
   const LORE_BASE = "https://kniveswear-loyalty.vercel.app/lore/";
   const LORE_API = "https://kniveswear-loyalty.vercel.app/api/lore/";
   const LORE_SLUGS = {
+    "Пальто с воротником и красным подбортом": "palto-s-vorotnikom-i-krasnim-podbortom",
+    "Пальто с капюшоном и красным подбортом": "palto-s-kapyushonom-i-krasnim-podbortom",
     "Сюртук": "surtuk",
     "Сюртук II": "surtuk-2",   // в каталоге римская цифра: с "Сюртук 2" кнопка вела на заглушку
     "Пончо в клетку": "poncho-kletka",
@@ -649,7 +651,8 @@
     const story = (d.story || []).map(function (p) { return "<p>" + esc(p) + "</p>"; }).join("");
     const refs = (d.refs || []).map(function (x) {
       return '<div class="kw-lr"><span class="k">' + esc(x.label) + '</span><span class="v">' +
-        esc(x.text) + (x.draft ? '<i class="kw-draft">черновик</i>' : "") + "</span></div>";
+        esc(x.text) + (x.image ? '<img loading="lazy" style="display:block;max-width:100%;max-height:300px;margin-top:8px" src="' +
+        esc(new URL(x.image.src, LORE_BASE).href) + '" alt="' + esc(x.image.alt) + '">' : "") + (x.draft ? '<i class="kw-draft">черновик</i>' : "") + "</span></div>";
     }).join("");
     inner.innerHTML =
       (d.tagline ? '<div class="kw-lore-tag">' + esc(d.tagline) + "</div>" : "") +
