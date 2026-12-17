@@ -8,7 +8,7 @@
  */
 (() => {
   "use strict";
-  const VERSION = "1.8.10";
+  const VERSION = "1.8.11";
 
   /* ==== ДРОП: таймер над каталогом ==== */
   const DROP = {
@@ -1146,7 +1146,38 @@
       if (t === "нет в наличии" || t === "out of stock") el.classList.add("kw-soldout-hidden");
     });
   }
+  // Clean only the old launch copy for Knives37/38 before generating Product JSON-LD.
+  function cleanCoatCopy() {
+    const coat = /пальто с (?:капюшоном|воротником) и красным подбортом/i;
+    const announcement = /^\s*Дроп 25 ноября 2026, заказы начнем отгружать ближе к концу недели\s*/i;
+    function cleanText(el) {
+      for (const node of Array.from(el.childNodes)) {
+        if (node.nodeType === 1 && !/^(SCRIPT|STYLE|TEMPLATE)$/.test(node.tagName)) {
+          cleanText(node);
+        } else if (node.nodeType === 3 && /предзаказ|Дроп 25 ноября 2026/i.test(node.data)) {
+          if (announcement.test(node.data)) {
+            while (node.nextSibling?.nodeName === "BR") node.nextSibling.remove();
+          }
+          const value = node.data.replace(announcement, "")
+            .replace(/\s*\[предзаказ\]/gi, "").replace(/^\s*предзаказ\s*$/i, "");
+          if (value !== node.data) node.data = value;
+        }
+      }
+    }
+    document.querySelectorAll(".t-store__card, .t-store__prod-popup__info, .t-store__prod-snippet__info").forEach(box => {
+      const title = box.querySelector(".js-store-prod-name, .t-store__card__title, .t-store__prod-popup__name, h1");
+      if (title && coat.test(title.textContent) && /предзаказ|Дроп 25 ноября 2026/i.test(box.textContent)) cleanText(box);
+    });
+    if (/^\/tproduct\/(970795482143|612626345133)-/.test(location.pathname)) {
+      document.querySelectorAll('meta[name="description"],meta[property="og:description"],meta[name="twitter:description"]').forEach(meta => {
+        const value = meta.content.replace(/\s+Предзаказ\.\s*$/i, "");
+        if (value !== meta.content) meta.content = value;
+      });
+    }
+  }
+
   function scan() {
+    cleanCoatCopy();
     document.getElementById("rec5692154101")?.remove();
     document.querySelectorAll(".t-store__card:not([data-kw-done])")
       .forEach(decorate);
