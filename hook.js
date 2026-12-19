@@ -1318,3 +1318,140 @@
   else
     start();
 })();
+
+// Product rails use live editions so a size with zero stock cannot be added.
+(() => {
+  'use strict';
+  function family(title) {
+    const s = title.toLowerCase();
+    if (/пальто/.test(s)) return 'coat';
+    if (/тренч|сюртук|пончо/.test(s)) return 'outer';
+    if (/брюки/.test(s)) return 'pants';
+    if (/перчатки|немка/.test(s)) return 'accessories';
+    if (/рубашка|свитер|туника|топ|лонгслив|футболка|поло/.test(s)) return 'tops';
+    return '';
+  }
+  const group = s => family(s) === 'coat' ? 'outer' : family(s);
+  const price = (p,e) => Number(String(e.price || p.price).replace(/\s/g,''));
+  function editions(p) {
+    return p.editions.filter(e => (e.quantity === '' || +e.quantity > 0) && price(p,e)>0);
+  }
+  function selectProducts(list, current, cart) {
+    const blocked = new Set(cart.map(i=>group(i.name)));
+    const taken = new Set(cart.flatMap(i=>[i.gen_uid,i.lid,i.uid].map(String)));
+    const matches = list.filter(p => p.url.startsWith('https://kniveswear.ru/tproduct/') &&
+      !/^тест/i.test(p.title) && family(p.title) && editions(p).length &&
+      (current ? p.uid!==current.uid && (family(current.title)==='coat' ? family(p.title)==='coat' : group(p.title)===group(current.title))
+        : !blocked.has(group(p.title)) && !taken.has(String(p.uid)) && !p.editions.some(e=>taken.has(String(e.uid)))));
+    const priority = current ? ['Knives40','Knives37','Knives38','Knives39'] : ['Knives35','Knives28','Knives-Sweater','Knives40','Knives33'];
+    const rank = p => {const i=priority.indexOf(p.externalid);return i<0?100:i;};
+    return matches.sort((a,b)=>rank(a)-rank(b)).slice(0,12);
+  }
+  function picture(p) {
+    try {return JSON.parse(p.gallery)[0].img;} catch {return '';}
+  }
+  function orderItem(p,e) {
+    const item={name:p.title.replace(/\s*\[предзаказ\]/gi,''),price:price(p,e),quantity:1,
+      img:e.img||picture(p),recid:'1018162621',lid:String(p.uid),gen_uid:String(p.uid),
+      uid:String(e.uid),sku:e.sku||p.sku||'',url:p.url,part_uids:JSON.parse(p.partuids||'[]').map(String)};
+    for(const k of ['pack_label','pack_x','pack_y','pack_z','pack_m','unit','portion','single']) {
+      if(e[k]||p[k]) item[k]=e[k]||p[k];
+    }
+    if(e.quantity!=='') item.inv=+e.quantity;
+    const opts=['Цвет','Размер'].filter(k=>e[k]).map(k=>({option:k,variant:e[k]}));
+    if(opts.length) item.options=opts;
+    return item;
+  }
+  if (!document.querySelector('.t-store, .t706, .t-store__product-snippet')) return;
+  const css=document.createElement('style');
+  css.textContent=`
+.kw-rail{box-sizing:border-box;clear:both;max-width:1200px;width:100%;margin:40px auto;padding:0 20px;text-align:left;color:#151515;font:15px/1.35 Arial,sans-serif}
+.kw-rail *{box-sizing:border-box}.kw-rail header{display:flex;align-items:center;gap:8px;margin-bottom:16px}
+.kw-rail h2{flex:1;font:600 clamp(20px,3vw,30px)/1.15 Arial,sans-serif;letter-spacing:-.03em;margin:0}
+.kw-rail button,.kw-rail select{cursor:pointer;font:inherit;min-height:38px;padding:6px;border:1px solid #ccc;border-radius:0;color:#171717;background:white}
+.kw-rail header button{width:38px;font-size:20px}.kw-rail button:hover{border-color:#111}
+.kw-track{display:flex;overflow-x:auto;gap:16px;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:thin;padding-bottom:12px}
+.kw-track article{scroll-snap-align:start;flex:0 0 calc((100% - 48px)/4);display:flex;flex-direction:column;min-width:0;gap:8px}
+.kw-track a{display:block;color:#151515!important;text-decoration:none;flex:1}
+.kw-track img{width:100%;aspect-ratio:2/3;display:block;object-fit:cover;background:#eee;margin-bottom:10px}
+.kw-track button{background:#121212;color:white;border:1px solid #121212;font-weight:600}.kw-track button:disabled{opacity:.55}
+.kw-rail.kw-basket{margin:22px auto;padding:0;font-size:14px}.kw-basket h2{font-size:21px}
+.kw-basket article{flex-basis:calc((100% - 32px)/3)}.kw-basket img{aspect-ratio:4/5;object-position:top}
+@media(max-width:720px){.kw-rail{padding:0 14px;font-size:14px}.kw-track{gap:10px}.kw-track article,.kw-basket article{flex-basis:calc(50% - 5px)}.kw-rail select{font-size:16px;width:100%}.kw-basket h2{font-size:18px}}
+`;
+  document.head.append(css);
+  function node(parent,tag,text){
+    const el=document.createElement(tag);if(text!=null)el.textContent=text;parent.append(el);return el;
+  }
+  function rail(items,basket){
+    const section=document.createElement('section');
+    section.className='kw-rail '+(basket?'kw-basket':'kw-category');
+    const head=node(section,'header');
+    node(head,'h2',basket?'Дополните образ':'Другие товары в категории');
+    const track=node(section,'div');track.className='kw-track';
+    for(const dir of [-1,1]){
+      const btn=node(head,'button',dir===1?'→':'←');btn.type='button';
+      btn.setAttribute('aria-label',dir===1?'Следующие товары':'Предыдущие товары');
+      btn.onclick=()=>track.scrollBy({left:dir*(track.children[1]?.offsetLeft-track.children[0].offsetLeft||track.clientWidth),behavior:'smooth'});
+    }
+    for(const p of items){
+      const card=node(track,'article'),link=node(card,'a');link.href=p.url;
+      const image=node(link,'img');image.loading='lazy';image.alt='';image.src=picture(p);
+      const label=p.title.replace(/\s*\[предзаказ\]/gi,'');node(link,'span',label);
+      const es=editions(p),amount=node(card,'b');
+      const display=e=>amount.textContent=price(p,e).toLocaleString('ru-RU')+' ₽';
+      display(es[0]);
+      if(!basket)continue;
+      let select;
+      if(es.some(e=>e.Размер||e.Цвет)){
+        select=node(card,'select');select.setAttribute('aria-label','Размер и вариант — '+label);
+        node(select,'option','Размер').value='';
+        es.forEach((e,i)=>node(select,'option',[e.Цвет,e.Размер].filter(Boolean).join(' · ')).value=String(i));
+        select.onchange=()=>display(es[+select.value]);
+      }
+      const add=node(card,'button','В корзину');add.type='button';
+      add.onclick=()=>{
+        if(select&&!select.value){select.focus();add.textContent='Выберите размер';return;}
+        const e=es[select?+select.value:0];
+        if(!window.tcart__addProduct){location.href=p.url;return;}
+        add.disabled=true;
+        try{
+          if(window.tcart__addProduct(orderItem(p,e))===false)return;
+          window.tcart__reDrawProducts();window.tcart__reDrawTotal();schedule();
+        }finally{add.disabled=false;}
+      };
+      if(select)select.addEventListener('change',()=>add.textContent='В корзину');
+    }
+    requestAnimationFrame(()=>{for(const b of head.querySelectorAll('button'))b.hidden=track.scrollWidth<=track.clientWidth+1;});
+    return section;
+  }
+  let list,loading,updated=0,frame;
+  function refresh(){
+    frame=null;
+    const product=document.querySelector('.t-popup_show .js-store-product,.t-store__product-snippet');
+    const cart=document.querySelector('.t706__cartwin_showed .t706__cartwin-bottom');
+    if(!product&&!cart)return;
+    if(!loading && Date.now()-updated>120000){
+      updated=Date.now();
+      loading=fetch('https://store.tildaapi.com/api/getproductslist/?storepartuid=702160567342&recid=1018162621&getparts=true&getoptions=true&slice=1&size=100&c='+Math.floor(updated/120000))
+        .then(r=>r.json()).then(d=>{if(Array.isArray(d.products))list=d.products;})
+        .catch(()=>{}).finally(()=>{loading=null;schedule();});
+    }
+    if(!list)return;
+    for(const anchor of [product,cart]){
+      if(!anchor)continue;
+      const basket=anchor===cart;
+      const lines=basket?(window.tcart?.products||[]).filter(i=>+i.quantity>0):[];
+      const current=basket?null:list.find(p=>[anchor.dataset.productGenUid,anchor.dataset.productLid,anchor.dataset.productUid,location.pathname.split('/tproduct/')[1]?.split('-')[0]].includes(String(p.uid)));
+      const old=anchor.parentElement.querySelector(basket?'.kw-basket':'.kw-category');
+      const items=(basket?lines.length:current)?selectProducts(list,current,lines):[];
+      const sig=items.map(p=>p.uid).join(',')+':'+updated;
+      if(old&&old.dataset.products===sig)continue;
+      old?.remove();
+      if(items.length){const el=rail(items,basket);el.dataset.products=sig;anchor.after(el);}
+    }
+  }
+  function schedule(){if(!frame)frame=requestAnimationFrame(refresh);}
+  new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','data-product-lid']});
+  schedule();
+})();
