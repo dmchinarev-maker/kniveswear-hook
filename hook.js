@@ -8,7 +8,7 @@
  */
 (() => {
   "use strict";
-  const VERSION = "1.8.13";
+  const VERSION = "1.8.14";
 
   /* ==== ДРОП: таймер над каталогом ==== */
   const DROP = {
@@ -296,7 +296,7 @@
     if (document.getElementById("kw-hook-css")) return;
     const s = document.createElement("style");
     s.id = "kw-hook-css";
-    s.textContent = css;
+    s.textContent = css + '\n.t-slds__bgimg[style*="-96-102.png"]{background-size:contain!important;background-position:center!important;background-repeat:no-repeat!important}';
     document.head.appendChild(s);
   }
 
