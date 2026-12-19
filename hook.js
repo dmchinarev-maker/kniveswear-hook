@@ -8,7 +8,7 @@
  */
 (() => {
   "use strict";
-  const VERSION = "1.8.11";
+  const VERSION = "1.8.12";
 
   /* ==== ДРОП: таймер над каталогом ==== */
   const DROP = {
@@ -1166,6 +1166,17 @@
     }
     document.querySelectorAll(".t-store__card, .t-store__prod-popup__info, .t-store__prod-snippet__info").forEach(box => {
       const title = box.querySelector(".js-store-prod-name, .t-store__card__title, .t-store__prod-popup__name, h1");
+      if (title && coat.test(title.textContent)) {
+        const description = box.querySelector('.js-store-prod-all-text');
+        if (description && !/плотность/i.test(description.textContent)) {
+          for (const n of description.childNodes) {
+            if (n.nodeType === 3 && /Состав основной ткани/i.test(n.data)) {
+              n.data = n.data.trimEnd() + ' Плотность основной ткани — 800 г/м².';
+              break;
+            }
+          }
+        }
+      }
       if (title && coat.test(title.textContent) && /предзаказ|Дроп 25 ноября 2026/i.test(box.textContent)) cleanText(box);
     });
     if (/^\/tproduct\/(970795482143|612626345133)-/.test(location.pathname)) {

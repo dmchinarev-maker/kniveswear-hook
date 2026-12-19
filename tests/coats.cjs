@@ -15,3 +15,10 @@ test('remove only expired red coat notices, preserve controls and other products
  assert.equal(document.querySelector('h1').textContent,'Пальто с капюшоном и красным подбортом');
  assert.equal(document.querySelector('body > :last-child').textContent,'Плащ [предзаказ]');
 });
+test('density appears once on both red-facing coats',()=>{
+ for (const style of ['капюшоном','воротником']) {
+ const {document}=parseHTML('<html><body><div class="t-store__prod-popup__info"><h1>Пальто с '+style+' и красным подбортом</h1><div class="js-store-prod-all-text">Состав основной ткани: шерсть.<br>Размеры</div></div></body></html>');
+ vm.runInNewContext(source.slice(source.indexOf('  function cleanCoatCopy'),source.indexOf('  function scan()'))+'cleanCoatCopy();cleanCoatCopy()',{document,location:{pathname:'/'}});
+ assert.equal(document.querySelector('.js-store-prod-all-text').textContent.split('800 г/м²').length,2);
+ }
+});
