@@ -296,7 +296,7 @@
     if (document.getElementById("kw-hook-css")) return;
     const s = document.createElement("style");
     s.id = "kw-hook-css";
-    s.textContent = css + '\n.t-slds__bgimg[style*="-96-102.png"]{background-size:contain!important;background-position:center!important;background-repeat:no-repeat!important}';
+    s.textContent = css + '\n.t-slds__bgimg[style*="dc41c65290a82879ed74492555e0f8d6"],.t-slds__bgimg[style*="cb8aa796e82fa40e32e1f8f0fcab5c5a"]{background-size:contain!important;background-position:center!important;background-repeat:no-repeat!important}';
     document.head.appendChild(s);
   }
 
@@ -1304,44 +1304,8 @@
       Date.now() < DROP.at ? DROP.title : DROP.doneTitle;
   }
 
-  // Match only the two retired chart files, including Tilda CDN thumbnails.
-  function updateCharts() {
-    const files = {
-      '9b9456854337e92317249830072893d4': 'NF42',
-      'a8e9bdf98f0e3191c7bd696cc21cbc21': 'Knives39'
-    };
-    const attrs = ['src','data-original','data-img-zoom-url','data-zoom-target','data-src','srcset','href','data-lazy-rule'];
-    function replace(el) {
-      for (const attr of attrs) {
-        const val = el.getAttribute(attr);
-        if (!val) continue;
-        for (const [hash,model] of Object.entries(files)) {
-          if (val.includes(hash)) el.setAttribute(attr, 'https://dmchinarev-maker.github.io/kniveswear-hook/img/'+model+'-96-102.png');
-        }
-      }
-      const bg = el.style?.backgroundImage || '';
-      for (const [hash,model] of Object.entries(files)) {
-        if (bg.includes(hash)) el.style.backgroundImage='url("https://dmchinarev-maker.github.io/kniveswear-hook/img/'+model+'-96-102.png")';
-      }
-    }
-    const selector = Object.keys(files).flatMap(h=>attrs.concat('style').map(a=>'['+a+'*="'+h+'"]')).join(',');
-    const visit = el => {
-      if (el.matches?.(selector)) replace(el);
-      el.querySelectorAll?.(selector).forEach(replace);
-    };
-    visit(document.body);
-    new MutationObserver(records=>{
-      for (const r of records) {
-        if (r.type==='attributes') {
-          if (r.target.matches(selector)) replace(r.target);
-        } else r.addedNodes.forEach(visit);
-      }
-    }).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:attrs.concat('style')});
-  }
-
   function start() {
     injectStyles();
-    updateCharts();
     scan();
     const mo = new MutationObserver(() => scan());
     mo.observe(document.body, { childList: true, subtree: true });
