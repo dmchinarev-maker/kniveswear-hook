@@ -8,7 +8,7 @@
  */
 (() => {
   "use strict";
-  const VERSION = "1.8.14";
+  const VERSION = "1.8.15";
 
   /* ==== ДРОП: таймер над каталогом ==== */
   const DROP = {
@@ -1188,6 +1188,17 @@
   }
 
   function scan() {
+    // Older Tilda catalog snapshots expose the SKU as the display title.
+    const name41 = "Пальто с капюшоном и меховым подбортом";
+    document.querySelectorAll(".js-store-prod-name, .t-store__card__title, .t-store__prod-popup__name, .t-store__prod-snippet__name, .t706__product-title a, h1").forEach(el => {
+      if (el.textContent.trim() === "Knives41") el.textContent = name41;
+    });
+    if (location.pathname.startsWith("/tproduct/346750739027-")) {
+      if (document.title.trim() === "Knives41") document.title = name41;
+      document.querySelectorAll('meta[property="og:title"],meta[name="twitter:title"],meta[itemprop="name"]').forEach(el => {
+        if (el.content === "Knives41") el.content = name41;
+      });
+    }
     cleanCoatCopy();
     document.getElementById("rec5692154101")?.remove();
     document.querySelectorAll(".t-store__card:not([data-kw-done])")
@@ -1445,7 +1456,7 @@
     if(!loading && Date.now()-updated>120000){
       updated=Date.now();
       loading=fetch('https://store.tildaapi.com/api/getproductslist/?storepartuid=702160567342&recid=1018162621&getparts=true&getoptions=true&slice=1&size=100&c='+Math.floor(updated/120000))
-        .then(r=>r.json()).then(d=>{if(Array.isArray(d.products))list=d.products;})
+        .then(r=>r.json()).then(d=>{if(Array.isArray(d.products))list=d.products.map(p => String(p.uid)==='346750739027' && p.title==='Knives41' ? {...p,title:'Пальто с капюшоном и меховым подбортом'} : p);})
         .catch(()=>{}).finally(()=>{loading=null;schedule();});
     }
     if(!list)return;
