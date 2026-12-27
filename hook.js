@@ -8,7 +8,7 @@
  */
 (() => {
   "use strict";
-  const VERSION = "1.8.17";
+  const VERSION = "1.8.18";
 
   /* ==== ДРОП: таймер над каталогом ==== */
   const DROP = {
@@ -1316,6 +1316,59 @@
     rec.parentNode.insertBefore(bar, rec);
     bar.querySelector("b").textContent =
       Date.now() < DROP.at ? DROP.title : DROP.doneTitle;
+    const coats = ["101621709993","188800949502","934162146023","706515567133",
+                   "797086717643","572999394553","329686906833","662179355087"];
+    const url = new URL(location.href);
+    const winter = url.searchParams.get("collection")==="zimnie-palto";
+    if (winter) url.searchParams.delete("collection");
+    else url.searchParams.set("collection","zimnie-palto");
+    url.hash="";
+    const end = Date.parse("2027-01-01T00:00:00+03:00");
+    if (!winter && Date.now() >= end) return;
+    const style = document.createElement("style");
+    style.textContent = `
+      .kw-drop.kw-rotate{display:grid;grid-template-columns:30px 1fr 30px;
+        padding:4px 6px;width:100%;max-width:980px;gap:0;box-sizing:border-box;text-align:center}
+      .kw-rotate button{background:none;color:#181818;font:24px Arial;border:0;cursor:pointer;height:42px}
+      .kw-rotate span,.kw-rotate a{grid-area:1/2;line-height:1.28;font-size:16px;
+        font-weight:500;color:#161616!important;text-wrap:balance;padding:5px 0}
+      .kw-rotate span i{display:inline-block;margin:0 16px 2px 0}
+      .kw-rotate a strong{color:#8e1920;border-bottom:1px solid}
+      .kw-rotate [hidden]{display:none!important}
+      @media(max-width:850px){.kw-rotate span,.kw-rotate a{font-size:14px}
+        .kw-drop.kw-rotate{min-height:76px;margin:14px auto 0}
+        .kw-rotate b{letter-spacing:.08em}}
+      @media(max-width:380px){.kw-drop.kw-rotate{min-height:90px}}
+    `;
+    document.head.append(style);
+    if(winter){
+      rec.classList.add("kw-winter");
+      style.textContent += ".kw-winter .t-store__card"+coats.map(id=>':not([data-product-uid="'+id+'"])').join("")+"{display:none!important}";
+      bar.innerHTML='<b>Зимние пальто</b><a style="color:#111;text-decoration:underline">Все товары</a>';
+      bar.querySelector("a").href=url.href;
+      bar.removeAttribute("aria-label");
+      return;
+    }
+    const original=bar.innerHTML;
+    bar.removeAttribute("aria-label");
+    bar.classList.add("kw-rotate");
+    bar.innerHTML='<button type="button" aria-label="Предыдущий баннер">‹</button><span>'+original+'</span>'+
+      '<a hidden><strong>Случайная вещь в подарок</strong> при заказе любого зимнего пальто по 31 декабря включительно →</a>'+
+      '<button type="button" aria-label="Следующий баннер">›</button>';
+    const gift=bar.querySelector("a"), first=bar.querySelector("span");
+    gift.href=url.href;
+    function toggle(){
+      first.hidden=!first.hidden;
+      gift.hidden=!first.hidden;
+    }
+    bar.querySelectorAll("button").forEach(button=>button.onclick=toggle);
+    const timer=setInterval(()=>{
+      if(Date.now()>=end || !bar.isConnected){
+        clearInterval(timer);
+        bar.classList.remove("kw-rotate");
+        bar.innerHTML=original;
+      }else if(!document.hidden && !bar.matches(":hover,:focus-within")) toggle();
+    },5000);
   }
 
   function start() {
