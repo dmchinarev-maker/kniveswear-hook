@@ -8,7 +8,7 @@
  */
 (() => {
   "use strict";
-  const VERSION = "1.8.18";
+  const VERSION = "1.8.19";
 
   /* ==== ДРОП: таймер над каталогом ==== */
   const DROP = {
@@ -1344,10 +1344,18 @@
     if(winter){
       rec.classList.add("kw-winter");
       style.textContent += ".kw-winter .t-store__card"+coats.map(id=>':not([data-product-uid="'+id+'"])').join("")+"{display:none!important}";
-      bar.innerHTML='<b>Зимние пальто</b><a style="color:#111;text-decoration:underline">Все товары</a>';
-      bar.querySelector("a").href=url.href;
-      bar.removeAttribute("aria-label");
-      return;
+      const heading = document.createElement("div");
+      heading.id="kw-winter-heading";
+      heading.className="kw-drop";
+      heading.innerHTML='<b>Зимние пальто</b><a style="color:#111;text-decoration:underline">Все товары</a>';
+      heading.querySelector("a").href=url.href;
+      heading.style.cssText="margin:8px auto 0;border:none";
+      rec.parentNode.insertBefore(heading,rec);
+      if(Date.now()>=end){
+        bar.hidden=true;
+        bar.style.display="none";
+        return;
+      }
     }
     const original=bar.innerHTML;
     bar.removeAttribute("aria-label");
@@ -1356,7 +1364,8 @@
       '<a hidden><strong>Случайная вещь в подарок</strong> при заказе любого зимнего пальто по 31 декабря включительно →</a>'+
       '<button type="button" aria-label="Следующий баннер">›</button>';
     const gift=bar.querySelector("a"), first=bar.querySelector("span");
-    gift.href=url.href;
+    gift.href=winter ? "#kw-winter-heading" : url.href;
+    if(winter) { first.hidden=true; gift.hidden=false; }
     function toggle(){
       first.hidden=!first.hidden;
       gift.hidden=!first.hidden;
@@ -1367,6 +1376,7 @@
         clearInterval(timer);
         bar.classList.remove("kw-rotate");
         bar.innerHTML=original;
+        if(winter) bar.style.display="none";
       }else if(!document.hidden && !bar.matches(":hover,:focus-within")) toggle();
     },5000);
   }
