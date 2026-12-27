@@ -8,14 +8,7 @@
  */
 (() => {
   "use strict";
-  const VERSION = "1.8.19";
-
-  /* ==== ДРОП: таймер над каталогом ==== */
-  const DROP = {
-    title: "Зимний дроп II — 25 ноября",
-    doneTitle: "Зимний дроп II — уже в продаже",
-    at: new Date("2026-11-25T00:00:00+03:00"),   // полночь по Москве
-  };
+  const VERSION = "1.8.20";
 
   /* ==== ПРАВИЛА РЕДКОСТИ: подстрока названия (lowercase) → грейд ====
    * Первое совпадение побеждает. Нет совпадения — DEFAULT_RARITY (обычная).
@@ -254,16 +247,16 @@
   .kw-card:hover .t-store__card__imgwrapper::after{animation:kwGlint .8s ease}
   @keyframes kwGlint{0%{transform:translateX(-130%)}60%,100%{transform:translateX(130%)}}
 
-  /* полоса дропа: тонкие линии, шрифт сайта, табличные цифры */
+  /* Акция и заголовок подборки */
   .kw-drop{max-width:1160px;margin:28px auto 6px;padding:13px 20px;
     display:flex;align-items:center;justify-content:center;gap:10px 22px;flex-wrap:wrap;
     border-top:1px solid #111;border-bottom:1px solid #111;background:#fff;
     font-family:'TildaSans',Arial,sans-serif;color:#111}
-  .kw-drop i{width:7px;height:7px;background:#f07800;transform:rotate(45deg);flex:none}
+  #kw-drop{max-width:980px;box-sizing:border-box;text-align:center}
+  #kw-drop a{line-height:1.28;font-size:16px;font-weight:500;color:#161616!important;text-wrap:balance}
+  #kw-drop strong{color:#8e1920;border-bottom:1px solid}
+  @media(max-width:850px){#kw-drop{margin:14px auto 0}#kw-drop a{font-size:14px}}
   .kw-drop b{font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}
-  .kw-drop time{font-size:15px;font-weight:500;font-variant-numeric:tabular-nums;
-    letter-spacing:.04em;white-space:nowrap;color:#111}
-  .kw-drop time em{font-style:normal;color:#888;font-size:13px;margin:0 2px}
   @media (max-width:560px){.kw-drop{gap:6px 14px}.kw-drop b{font-size:11.5px}}
 
   /* тач-устройства: ховера нет — всё видно постоянно */
@@ -1210,7 +1203,7 @@
     hideTestCards();
     fixTypos();
     mountLegal();
-    mountDropBar();
+    mountWinterPromo();
     mountStats();
     seoPatch();
     sortCatalog();
@@ -1301,21 +1294,11 @@
     host.innerHTML = LEGAL_HTML;
   }
 
-  /* ==== таймер дропа: полоса перед блоком каталога ==== */
-  function mountDropBar() {
-    if (document.getElementById("kw-drop")) return;
+  function mountWinterPromo() {
+    if (document.getElementById("kw-drop") || document.getElementById("kw-winter-heading")) return;
     const store = document.querySelector(".t-store");
     if (!store) return;                       // на страницах без каталога не показываем
     const rec = store.closest('[id^="rec"]') || store;
-    const bar = document.createElement("div");
-    bar.id = "kw-drop";
-    bar.className = "kw-drop";
-    bar.setAttribute("role", "note");
-    bar.setAttribute("aria-label", DROP.doneTitle);
-    bar.innerHTML = `<i aria-hidden="true"></i><b></b>`;
-    rec.parentNode.insertBefore(bar, rec);
-    bar.querySelector("b").textContent =
-      Date.now() < DROP.at ? DROP.title : DROP.doneTitle;
     const coats = ["101621709993","188800949502","934162146023","706515567133",
                    "797086717643","572999394553","329686906833","662179355087"];
     const url = new URL(location.href);
@@ -1324,24 +1307,18 @@
     else url.searchParams.set("collection","zimnie-palto");
     url.hash="";
     const end = Date.parse("2027-01-01T00:00:00+03:00");
-    if (!winter && Date.now() >= end) return;
-    const style = document.createElement("style");
-    style.textContent = `
-      .kw-drop.kw-rotate{display:grid;grid-template-columns:30px 1fr 30px;
-        padding:4px 6px;width:100%;max-width:980px;gap:0;box-sizing:border-box;text-align:center}
-      .kw-rotate button{background:none;color:#181818;font:24px Arial;border:0;cursor:pointer;height:42px}
-      .kw-rotate span,.kw-rotate a{grid-area:1/2;line-height:1.28;font-size:16px;
-        font-weight:500;color:#161616!important;text-wrap:balance;padding:5px 0}
-      .kw-rotate span i{display:inline-block;margin:0 16px 2px 0}
-      .kw-rotate a strong{color:#8e1920;border-bottom:1px solid}
-      .kw-rotate [hidden]{display:none!important}
-      @media(max-width:850px){.kw-rotate span,.kw-rotate a{font-size:14px}
-        .kw-drop.kw-rotate{min-height:76px;margin:14px auto 0}
-        .kw-rotate b{letter-spacing:.08em}}
-      @media(max-width:380px){.kw-drop.kw-rotate{min-height:90px}}
-    `;
-    document.head.append(style);
+    if (Date.now() < end) {
+      const bar = document.createElement("div");
+      bar.id="kw-drop";
+      bar.className="kw-drop";
+      bar.innerHTML='<a><strong>Случайная вещь в подарок</strong> при заказе любого зимнего пальто по 31 декабря включительно →</a>';
+      bar.querySelector("a").href=winter ? "#kw-winter-heading" : url.href;
+      rec.parentNode.insertBefore(bar,rec);
+      setTimeout(() => bar.remove(), end - Date.now());
+    }
     if(winter){
+      const style = document.createElement("style");
+      document.head.append(style);
       rec.classList.add("kw-winter");
       style.textContent += ".kw-winter .t-store__card"+coats.map(id=>':not([data-product-uid="'+id+'"])').join("")+"{display:none!important}";
       const heading = document.createElement("div");
@@ -1351,34 +1328,7 @@
       heading.querySelector("a").href=url.href;
       heading.style.cssText="margin:8px auto 0;border:none";
       rec.parentNode.insertBefore(heading,rec);
-      if(Date.now()>=end){
-        bar.hidden=true;
-        bar.style.display="none";
-        return;
-      }
     }
-    const original=bar.innerHTML;
-    bar.removeAttribute("aria-label");
-    bar.classList.add("kw-rotate");
-    bar.innerHTML='<button type="button" aria-label="Предыдущий баннер">‹</button><span>'+original+'</span>'+
-      '<a hidden><strong>Случайная вещь в подарок</strong> при заказе любого зимнего пальто по 31 декабря включительно →</a>'+
-      '<button type="button" aria-label="Следующий баннер">›</button>';
-    const gift=bar.querySelector("a"), first=bar.querySelector("span");
-    gift.href=winter ? "#kw-winter-heading" : url.href;
-    if(winter) { first.hidden=true; gift.hidden=false; }
-    function toggle(){
-      first.hidden=!first.hidden;
-      gift.hidden=!first.hidden;
-    }
-    bar.querySelectorAll("button").forEach(button=>button.onclick=toggle);
-    const timer=setInterval(()=>{
-      if(Date.now()>=end || !bar.isConnected){
-        clearInterval(timer);
-        bar.classList.remove("kw-rotate");
-        bar.innerHTML=original;
-        if(winter) bar.style.display="none";
-      }else if(!document.hidden && !bar.matches(":hover,:focus-within")) toggle();
-    },5000);
   }
 
   function start() {
