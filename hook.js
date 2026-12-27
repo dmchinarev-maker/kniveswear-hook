@@ -8,7 +8,7 @@
  */
 (() => {
   "use strict";
-  const VERSION = "1.8.16";
+  const VERSION = "1.8.17";
 
   /* ==== ДРОП: таймер над каталогом ==== */
   const DROP = {
@@ -1179,6 +1179,20 @@
       }
       if (title && coat.test(title.textContent) && /предзаказ|Дроп 25 ноября 2026/i.test(box.textContent)) cleanText(box);
     });
+    // Tilda also renders titles outside product cards, including saved carts.
+    const extra = '.t706__product, .t-store__relevants__item, .t-site-search-popup__result, .t-store__search-result, .t-store__wishlist-item, .t1002__product, .js-store-prod-name, .js-product-name, [data-product-lid="970795482143"], a[href*="/970795482143-"], a[href*="/612626345133-"]';
+    for (const el of document.querySelectorAll(extra)) {
+      if (coat.test(el.textContent) && /предзаказ|Дроп 25 ноября 2026/i.test(el.textContent)) cleanText(el);
+    }
+    for (const el of document.querySelectorAll('[title*="предзаказ" i], [alt*="предзаказ" i], [aria-label*="предзаказ" i], [data-product-name*="предзаказ" i]')) {
+      for (const key of ["title", "alt", "aria-label", "data-product-name"]) {
+        const value = el.getAttribute(key);
+        if (value && coat.test(value)) {
+          const fixed = value.replace(/\s*\[предзаказ\]/gi, "");
+          if (fixed !== value) el.setAttribute(key, fixed);
+        }
+      }
+    }
     if (/^\/tproduct\/(970795482143|612626345133)-/.test(location.pathname)) {
       document.querySelectorAll('meta[name="description"],meta[property="og:description"],meta[name="twitter:description"]').forEach(meta => {
         const value = meta.content.replace(/\s+Предзаказ\.\s*$/i, "");
@@ -1297,7 +1311,7 @@
     bar.id = "kw-drop";
     bar.className = "kw-drop";
     bar.setAttribute("role", "note");
-    bar.setAttribute("aria-label", DROP.title);
+    bar.setAttribute("aria-label", DROP.doneTitle);
     bar.innerHTML = `<i aria-hidden="true"></i><b></b>`;
     rec.parentNode.insertBefore(bar, rec);
     bar.querySelector("b").textContent =
@@ -1305,8 +1319,13 @@
   }
 
   function start() {
+    cleanCoatCopy();
     injectStyles();
     scan();
+    const copyObserver = new MutationObserver(changes => {
+      if (changes.some(({target}) => /предзаказ|Дроп 25 ноября 2026/i.test(target.data || ""))) cleanCoatCopy();
+    });
+    copyObserver.observe(document.body, { characterData: true, subtree: true });
     const mo = new MutationObserver(() => scan());
     mo.observe(document.body, { childList: true, subtree: true });
     console.log("[kniveswear-hook] v" + VERSION + " активен");

@@ -22,3 +22,12 @@ test('density appears once on both red-facing coats',()=>{
  assert.equal(document.querySelector('.js-store-prod-all-text').textContent.split('800 г/м²').length,2);
  }
 });
+test('saved cart, search, recommendations and accessible names drop expired preorder text',()=>{
+ const name='Пальто с капюшоном и красным подбортом';
+ const {document}=parseHTML('<html><body><div class="t706__product"><a>'+name+' [предзаказ]</a><button>+</button></div><div class="t-site-search-popup__result"><b>'+name+'</b> [предзаказ]</div><a href="/tproduct/970795482143-palto">'+name+' [предзаказ]</a><img alt="'+name+' [предзаказ]"></body></html>');
+ const btn=document.querySelector('button');
+ vm.runInNewContext(source.slice(source.indexOf('  function cleanCoatCopy'),source.indexOf('  function scan()'))+'cleanCoatCopy();cleanCoatCopy()', {document,location:{pathname:'/'}});
+ assert.doesNotMatch(document.body.innerHTML,/предзаказ/i);
+ assert.equal(document.querySelector('button'),btn);
+ assert.equal(document.querySelector('img').alt,name);
+});
